@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Чума Господня | Средневековый зомби-хоррор</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #120908;
+            --bg-medium: #1f1310;
+            --bg-light: #2d1e1a;
+            --border: #6b4f40;
+            --gold: #c9a77d;
+            --gold-dark: #9b7b5b;
+            --text: #ece3d7;
+            --text-dim: #b7a48e;
+            --accent: #b35e2e;
+            --accent-dark: #7c401f;
+        }
+
+        body {
+            font-family: 'Cormorant Garamond', 'Georgia', 'Times New Roman', serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(110, 50, 30, 0.12) 0%, transparent 35%),
+                radial-gradient(circle at 90% 80%, rgba(70, 30, 10, 0.15) 0%, transparent 40%);
+            background-attachment: fixed;
+            font-size: 15px;
+            position: relative;
+        }
+
+        /* Текстура бумаги */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="1" stitchTiles="stitch"/></filter><rect width="100" height="100" filter="url(%23noise)" opacity="0.03"/></svg>');
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0.1;
+        }
+
+        /* Прогресс-бар скролла */
+        #scrollProgress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), #e5b887);
+            z-index: 10000;
+            box-shadow: 0 0 8px var(--accent);
+            transition: width 0.1s;
+        }
+
+        /* Кнопка наверх */
+        #scrollTop {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            background: var(--accent);
+            color: white;
+            border: 1px solid var(--gold);
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            font-size: 20px;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+            z-index: 9999;
+            transition: all 0.3s;
+            line-height: 1;
+        }
+
+        /* Контейнер */
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Шапка */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: rgba(20, 12, 8, 0.95);
+            border: 1px solid var(--border);
+            box-shadow: 0 5px 15px -5px black;
+            margin: 5px 0 15px 0;
+            backdrop-filter: blur(8px);
+            border-radius: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .logo h1 {
+            font-size: clamp(1.3rem, 3vw, 1.8rem);
+            letter-spacing: 2px;
+            font-weight: 500;
+            text-shadow: 2px 2px 0px #0a0503;
+            color: var(--gold);
+            line-height: 1.1;
+        }
+
+        .logo span {
+            font-size: clamp(0.6rem, 1.2vw, 0.8rem);
+            display: block;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            font-style: italic;
+        }
+
+        .book-selector {
+            display: flex;
+            gap: 3px;
+            background: rgba(10, 5, 3, 0.6);
+            padding: 5px 8px;
+            border-radius: 30px;
+            border: 1px solid #5a4132;
+            flex-wrap: wrap;
+        }
+
+        .book-btn {
+            background: rgba(40, 25, 18, 0.8);
+            border: 1px solid #5a4132;
+            color: var(--text-dim);
+            font-family: inherit;
+            font-size: 0.8rem;
+            padding: 4px 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 20px;
+            font-weight: 400;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .book-btn.active {
+            background: var(--accent);
+            color: #fff7e6;
+            box-shadow: 0 0 10px #d45f2c;
+            font-weight: 600;
+            border-color: var(--gold);
+        }
+
+        .book-btn:hover:not(.active) {
+            background: #3b2a20;
+            color: #f0ddcc;
+        }
+
+        .book-number {
+            display: inline-block;
+            font-weight: 600;
+            color: var(--gold-dark);
+            font-size: 0.8em;
+        }
+
+        .book-btn.active .book-number {
+            color: #fff7e6;
+        }
+
+        /* Основной макет */
+        .main-content {
+            display: flex;
+            gap: 15px;
+            flex: 1;
+        }
+
+        /* Боковая панель */
+        .sidebar {
+            width: 240px;
+            background: rgba(20, 13, 10, 0.95);
+            border: 1px solid #5a3f30;
+            padding: 12px 10px;
+            backdrop-filter: blur(8px);
+            border-radius: 16px;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.7);
+            height: fit-content;
+            position: sticky;
+            top: 10px;
+        }
+
+        .sidebar h3 {
+            font-size: 1.2rem;
+            border-bottom: 1px solid #8b6245;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            color: #e2c09e;
+            font-weight: 400;
+            text-align: center;
+            word-break: break-word;
+        }
+
+        /* Порядок чтения */
+        .reading-order {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .reading-order-title {
+            color: var(--gold);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .order-numbers {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            font-size: 1rem;
+            color: var(--text);
+        }
+
+        .order-numbers span {
+            background: #3a2a20;
+            padding: 2px 6px;
+            border-radius: 12px;
+            border: 1px solid #6b4f3c;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .order-numbers span.active {
+            background: var(--accent);
+            border-color: var(--gold);
+            color: white;
+        }
+
+        /* Кнопка показа глав */
+        #toggleChapters {
+            width: 100%;
+            padding: 8px;
+            background: var(--bg-light);
+            color: var(--gold);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        /* Индикатор страниц */
+        .page-indicator {
+            background: rgba(40, 25, 18, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 8px 10px;
+            margin-bottom: 12px;
+            text-align: center;
+            font-size: 1rem;
+            color: var(--gold);
+        }
+
+        .page-numbers {
+            font-weight: 600;
+            color: #e5b887;
+            font-size: 1.1rem;
+        }
+
+        .chapter-list {
+            list-style: none;
+            max-height: 40vh;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .chapter-list::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .chapter-list::-webkit-scrollbar-track {
+            background: #2f1e16;
+            border-radius: 5px;
+        }
+
+        .chapter-list::-webkit-scrollbar-thumb {
+            background: #8b6245;
+            border-radius: 5px;
+        }
+
+        .chapter-item {
+            margin-bottom: 6px;
+        }
+
+        .chapter-link {
+            display: block;
+            padding: 8px 10px;
+            color: #e2d3c4;
+            text-decoration: none;
+            font-size: 1rem;
+            background: rgba(55, 35, 25, 0.7);
+            border: 1px solid #6b4f3c;
+            border-radius: 10px;
+            transition: 0.2s;
+            cursor: pointer;
+            line-height: 1.2;
+        }
+
+        .chapter-link.active-chapter {
+            background: #7b543d;
+            color: #fff6e6;
+            border-color: #cfa068;
+            box-shadow: 0 0 8px #af794c;
+            font-weight: 600;
+            border-left: 3px solid #e5ac78;
+        }
+
+        .chapter-meta {
+            font-size: 0.75rem;
+            color: #bfa48b;
+            margin-top: 2px;
+            display: block;
+            font-style: italic;
+        }
+
+        /* Кнопки навигации */
+        .chapter-nav-buttons {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .chapter-nav-buttons button {
+            flex: 1;
+            background: #3d2e24;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 6px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* Область контента */
+        .content-area {
+            flex: 1;
+            background: rgba(22, 14, 10, 0.97);
+            border: 1px solid #7a5b48;
+            padding: 20px 25px;
+            backdrop-filter: blur(8px);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px black;
+            min-height: 500px;
+        }
+
+        .chapter-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .chapter-title {
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            color: #f0cfae;
+            border-bottom: 2px solid #aa774c;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #2d160e;
+            line-height: 1.2;
+        }
+
+        .chapter-subtitle {
+            font-size: clamp(1rem, 2vw, 1.3rem);
+            color: #dbb58b;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .chapter-text {
+            font-size: clamp(0.95rem, 1.8vw, 1.1rem);
+        }
+
+        .chapter-text p {
+            margin-bottom: 1.2em;
+            line-height: 1.6;
+            text-indent: 1.8em;
+        }
+
+        .chapter-text p:first-of-type {
+            text-indent: 0;
+        }
+
+        .dropcap::first-letter {
+            font-size: 4em;
+            float: left;
+            line-height: 0.75;
+            margin-right: 8px;
+            color: #b58b64;
+            font-weight: 600;
+            font-family: 'Cinzel', 'Times New Roman', serif;
+            text-shadow: 2px 2px 2px black;
+        }
+
+        /* Подвал */
+        .footer {
+            margin-top: 25px;
+            padding: 12px 15px;
+            background: rgba(18, 11, 8, 0.95);
+            border: 1px solid #604734;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #bb9f8a;
+            backdrop-filter: blur(8px);
+            border-radius: 30px;
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .reading-progress {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .progress-bar {
+            width: 120px;
+            height: 5px;
+            background: #36281f;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #b87e54, #e3aa74);
+            width: 0%;
+            border-radius: 5px;
+            transition: width 0.3s;
+        }
+
+        .page-counter {
+            background: #2d1f18;
+            padding: 4px 12px;
+            border-radius: 30px;
+            border: 1px solid #6f523e;
+            font-size: 1rem;
+        }
+
+        .current-page {
+            color: var(--gold);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .pagination {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            background: #36271f;
+            border: 1px solid #8f6c54;
+            color: #f2dfce;
+            padding: 6px 15px;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 30px;
+        }
+
+        /* Адаптация */
+        @media (max-width: 900px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                position: static;
+            }
+            .chapter-list {
+                max-height: 300px;
+            }
+            #toggleChapters {
+                display: block;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .book-selector {
+                justify-content: center;
+            }
+            .content-area {
+                padding: 15px;
+            }
+            .footer {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+    <!-- Шрифты -->
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Подключаем книги -->
+    <script src="book1.js"></script>
+    <script src="book2.js"></script>
+    <script src="book3.js"></script>
+    <script src="book4.js"></script>
+    <script src="book5.js"></script>
+    <script src="book6.js"></script>
+</head>
+<body>
+    <div id="scrollProgress"></div>
+    <button id="scrollTop">↑</button>
+
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <h1>ЧУМА ГОСПОДНЯ</h1>
+                <span>ХРОНИКИ ПОГИБЕЛИ</span>
+            </div>
+            <div class="book-selector" id="bookSelector"></div>
+        </header>
+
+        <div class="main-content">
+            <aside class="sidebar">
+                <h3 id="bookTitleSidebar">Чума Господня I</h3>
+                
+                <!-- Простой порядок чтения -->
+                <div class="reading-order">
+                    <div class="reading-order-title">Порядок чтения</div>
+                    <div class="order-numbers" id="orderNumbers"></div>
+                </div>
+
+                <button id="toggleChapters">📖 Показать главы</button>
+                
+                <div class="page-indicator">
+                    <span>Страница</span>
+                    <div>
+                        <span class="page-numbers" id="currentPageDisplay">1</span>
+                        <span> / </span>
+                        <span class="page-numbers" id="totalPagesDisplay">48</span>
+                    </div>
+                </div>
+
+                <ul class="chapter-list" id="chapterList"></ul>
+                <div class="chapter-nav-buttons">
+                    <button id="firstChapterBtn">⏮ Первая</button>
+                    <button id="lastChapterBtn">⏭ Последняя</button>
+                </div>
+            </aside>
+
+            <main class="content-area">
+                <div class="chapter-content" id="chapterContent"></div>
+            </main>
+        </div>
+
+        <footer class="footer">
+            <div class="reading-progress">
+                <span>Прогресс:</span>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="page-counter">
+                    <span class="current-page" id="footerCurrentPage">1</span>/<span id="footerTotalPages">48</span>
+                </div>
+            </div>
+            <div class="pagination">
+                <button class="nav-btn" id="prevChapter">← Пред.</button>
+                <button class="nav-btn" id="nextChapter">След. →</button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        let currentBook = 1;
+        let currentChapterIndex = 0;
+        let booksData = {};
+
+        // DOM элементы
+        const bookSelector = document.getElementById('bookSelector');
+        const bookTitleSidebar = document.getElementById('bookTitleSidebar');
+        const chapterListEl = document.getElementById('chapterList');
+        const chapterContentDiv = document.getElementById('chapterContent');
+        const prevBtn = document.getElementById('prevChapter');
+        const nextBtn = document.getElementById('nextChapter');
+        const progressFill = document.getElementById('progressFill');
+        const scrollBtn = document.getElementById('scrollTop');
+        const scrollProgress = document.getElementById('scrollProgress');
+        const toggleChaptersBtn = document.getElementById('toggleChapters');
+        const firstChapterBtn = document.getElementById('firstChapterBtn');
+        const lastChapterBtn = document.getElementById('lastChapterBtn');
+        const currentPageDisplay = document.getElementById('currentPageDisplay');
+        const totalPagesDisplay = document.getElementById('totalPagesDisplay');
+        const footerCurrentPage = document.getElementById('footerCurrentPage');
+        const footerTotalPages = document.getElementById('footerTotalPages');
+        const orderNumbers = document.getElementById('orderNumbers');
+
+        // Загрузка книг
+        function loadBooks() {
+            booksData = {};
+            if (window.book1) booksData[1] = window.book1;
+            if (window.book2) booksData[2] = window.book2;
+            if (window.book3) booksData[3] = window.book3;
+            if (window.book4) booksData[4] = window.book4;
+            if (window.book5) booksData[5] = window.book5;
+            if (window.book6) booksData[6] = window.book6;
+        }
+
+        function getTotalPages() {
+            const book = booksData[currentBook];
+            return book ? book.chapters.length : 48;
+        }
+
+        function getCurrentPage() {
+            return currentChapterIndex + 1;
+        }
+
+        function updatePageCounters() {
+            const total = getTotalPages();
+            const current = getCurrentPage();
+            
+            if (currentPageDisplay) currentPageDisplay.textContent = current;
+            if (totalPagesDisplay) totalPagesDisplay.textContent = total;
+            if (footerCurrentPage) footerCurrentPage.textContent = current;
+            if (footerTotalPages) footerTotalPages.textContent = total;
+        }
+
+        function scrollToChapterStart() {
+            setTimeout(() => {
+                const titleElement = document.querySelector('.chapter-title');
+                if (titleElement) {
+                    titleElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 100);
+        }
+
+        // Рендер кнопок книг
+        function renderBookButtons() {
+            let html = '';
+            for (let i = 1; i <= 6; i++) {
+                if (booksData[i]) {
+                    html += `<button class="book-btn" data-book="${i}"><span class="book-number">${i}</span> ${booksData[i].shortTitle || i}</button>`;
+                }
+            }
+            bookSelector.innerHTML = html;
+
+            document.querySelectorAll('.book-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const bookId = parseInt(btn.dataset.book, 10);
+                    switchBook(bookId);
+                });
+            });
+        }
+
+        // Обновление порядка чтения
+        function updateOrderNumbers() {
+            if (!orderNumbers) return;
+            
+            let html = '';
+            for (let i = 1; i <= 6; i++) {
+                const active = (i === currentBook) ? 'active' : '';
+                html += `<span class="${active}">${i}</span>`;
+            }
+            orderNumbers.innerHTML = html;
+        }
+
+        // Переключение книги
+        function switchBook(bookId) {
+            currentBook = bookId;
+            currentChapterIndex = 0;
+
+            document.querySelectorAll('.book-btn').forEach(btn => {
+                const id = parseInt(btn.dataset.book, 10);
+                btn.classList.toggle('active', id === currentBook);
+            });
+
+            renderChapterList();
+            loadChapterContent();
+            updateNavButtons();
+            updateProgress();
+            updatePageCounters();
+            updateOrderNumbers();
+            bookTitleSidebar.textContent = booksData[currentBook]?.title || 'Книга ' + currentBook;
+
+            localStorage.setItem('lastBook', currentBook);
+            localStorage.setItem('lastChapter', currentChapterIndex);
+        }
+
+        // Рендер списка глав
+        function renderChapterList() {
+            const book = booksData[currentBook];
+            if (!book) return;
+
+            let html = '';
+            book.chapters.forEach((ch, index) => {
+                html += `
+                    <li class="chapter-item">
+                        <a class="chapter-link ${index === currentChapterIndex ? 'active-chapter' : ''}" data-index="${index}">
+                            ${ch.title}
+                            <span class="chapter-meta">${ch.subtitle}</span>
+                        </a>
+                    </li>
+                `;
+            });
+            chapterListEl.innerHTML = html;
+
+            document.querySelectorAll('.chapter-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const idx = parseInt(link.dataset.index, 10);
+                    if (!isNaN(idx)) {
+                        currentChapterIndex = idx;
+                        loadChapterContent();
+                        updateActiveChapterInList();
+                        updateNavButtons();
+                        updateProgress();
+                        updatePageCounters();
+                        localStorage.setItem('lastChapter', currentChapterIndex);
+                        scrollToChapterStart();
+                        
+                        if (window.innerWidth <= 900) {
+                            chapterListEl.style.display = 'none';
+                            toggleChaptersBtn.textContent = '📖 Показать главы';
+                        }
+                    }
+                });
+            });
+        }
+
+        // Загрузка контента главы
+        function loadChapterContent() {
+            const book = booksData[currentBook];
+            if (!book) return;
+
+            const chapter = book.chapters[currentChapterIndex];
+            if (!chapter) return;
+
+            const paragraphs = chapter.content.split('\n\n').filter(p => p.trim() !== '');
+            let formatted = '';
+            paragraphs.forEach((p, i) => {
+                const cleanP = p.replace(/\n/g, '<br>');
+                if (i === 0) {
+                    formatted += `<p class="dropcap">${cleanP}</p>`;
+                } else {
+                    formatted += `<p>${cleanP}</p>`;
+                }
+            });
+
+            chapterContentDiv.innerHTML = `
+                <h2 class="chapter-title">${chapter.title}</h2>
+                <h3 class="chapter-subtitle">${chapter.subtitle}</h3>
+                <div class="chapter-text">${formatted}</div>
+            `;
+        }
+
+        function updateActiveChapterInList() {
+            document.querySelectorAll('.chapter-link').forEach((link, idx) => {
+                link.classList.toggle('active-chapter', idx === currentChapterIndex);
+            });
+        }
+
+        function updateNavButtons() {
+            const book = booksData[currentBook];
+            if (!book) return;
+            prevBtn.disabled = currentChapterIndex === 0;
+            nextBtn.disabled = currentChapterIndex === book.chapters.length - 1;
+        }
+
+        function updateProgress() {
+            const book = booksData[currentBook];
+            if (!book) return;
+            const percent = ((currentChapterIndex + 1) / book.chapters.length) * 100;
+            progressFill.style.width = percent + '%';
+        }
+
+        // Скролл
+        window.addEventListener('scroll', function() {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            scrollProgress.style.width = scrolled + '%';
+            scrollBtn.style.display = winScroll > 150 ? 'block' : 'none';
+        });
+
+        scrollBtn.addEventListener('click', function() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Мобильное меню
+        function handleMobileView() {
+            if (window.innerWidth <= 900) {
+                toggleChaptersBtn.style.display = 'block';
+                if (!toggleChaptersBtn.dataset.forceOpen) {
+                    chapterListEl.style.display = 'none';
+                    toggleChaptersBtn.textContent = '📖 Показать главы';
+                }
+            } else {
+                toggleChaptersBtn.style.display = 'none';
+                chapterListEl.style.display = 'block';
+            }
+        }
+
+        toggleChaptersBtn.addEventListener('click', function() {
+            if (chapterListEl.style.display === 'none') {
+                chapterListEl.style.display = 'block';
+                toggleChaptersBtn.textContent = '📖 Скрыть главы';
+                toggleChaptersBtn.dataset.forceOpen = 'true';
+            } else {
+                chapterListEl.style.display = 'none';
+                toggleChaptersBtn.textContent = '📖 Показать главы';
+                toggleChaptersBtn.dataset.forceOpen = '';
+            }
+        });
+
+        window.addEventListener('resize', handleMobileView);
+
+        // Навигация
+        firstChapterBtn.addEventListener('click', function() {
+            currentChapterIndex = 0;
+            loadChapterContent();
+            updateActiveChapterInList();
+            updateNavButtons();
+            updateProgress();
+            updatePageCounters();
+            localStorage.setItem('lastChapter', currentChapterIndex);
+            scrollToChapterStart();
+        });
+
+        lastChapterBtn.addEventListener('click', function() {
+            const book = booksData[currentBook];
+            if (book) {
+                currentChapterIndex = book.chapters.length - 1;
+                loadChapterContent();
+                updateActiveChapterInList();
+                updateNavButtons();
+                updateProgress();
+                updatePageCounters();
+                localStorage.setItem('lastChapter', currentChapterIndex);
+                scrollToChapterStart();
+            }
+        });
+
+        prevBtn.addEventListener('click', function() {
+            if (currentChapterIndex > 0) {
+                currentChapterIndex--;
+                loadChapterContent();
+                updateActiveChapterInList();
+                updateNavButtons();
+                updateProgress();
+                updatePageCounters();
+                localStorage.setItem('lastChapter', currentChapterIndex);
+                scrollToChapterStart();
+            }
+        });
+
+        nextBtn.addEventListener('click', function() {
+            const book = booksData[currentBook];
+            if (book && currentChapterIndex < book.chapters.length - 1) {
+                currentChapterIndex++;
+                loadChapterContent();
+                updateActiveChapterInList();
+                updateNavButtons();
+                updateProgress();
+                updatePageCounters();
+                localStorage.setItem('lastChapter', currentChapterIndex);
+                scrollToChapterStart();
+            }
+        });
+
+        // Горячие клавиши
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft' && !prevBtn.disabled) {
+                prevBtn.click();
+            } else if (e.key === 'ArrowRight' && !nextBtn.disabled) {
+                nextBtn.click();
+            }
+        });
+
+        // Восстановление прогресса
+        function restoreProgress() {
+            const savedBook = localStorage.getItem('lastBook');
+            const savedChapter = localStorage.getItem('lastChapter');
+            
+            if (savedBook && booksData[savedBook]) {
+                currentBook = parseInt(savedBook);
+                currentChapterIndex = parseInt(savedChapter) || 0;
+            } else {
+                currentBook = 1;
+                currentChapterIndex = 0;
+            }
+        }
+
+        // Инициализация
+        function init() {
+            loadBooks();
+            renderBookButtons();
+            restoreProgress();
+            switchBook(currentBook);
+            handleMobileView();
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
